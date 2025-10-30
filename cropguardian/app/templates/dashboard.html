@@ -1,0 +1,270 @@
+{% extends "base.html" %} {% block title %}Dashboard - Crop Disease Detection{%
+endblock %} {% block extra_css %}
+<style>
+  .disease-trend-badge {
+    font-size: 0.8rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 12px;
+  }
+
+  .crop-icon {
+    font-size: 1.2rem;
+    margin-right: 0.5rem;
+  }
+
+  .trend-up {
+    color: #dc3545;
+  }
+
+  .trend-down {
+    color: #198754;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="container-fluid">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Crop Disease Monitor</h2>
+    <a href="{{ url_for('predict') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> New Detection
+    </a>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-3">
+      <div class="card stats-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Total Scans</h6>
+              <h3 class="mb-0">{{ stats.total_scans }}</h3>
+              <small class="text-muted">Last 30 days</small>
+            </div>
+            <div class="stats-icon bg-primary bg-opacity-10">
+              <i class="bi bi-search text-primary"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card stats-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Healthy Crops</h6>
+              <h3 class="mb-0">{{ stats.healthy_count }}</h3>
+              <small class="text-success">
+                <i class="bi bi-arrow-up"></i> 12% vs last month
+              </small>
+            </div>
+            <div class="stats-icon bg-success bg-opacity-10">
+              <i class="bi bi-check-circle text-success"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card stats-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Infected Crops</h6>
+              <h3 class="mb-0">{{ stats.infected_count }}</h3>
+              <small class="text-danger">
+                <i class="bi bi-arrow-up"></i> 5% vs last month
+              </small>
+            </div>
+            <div class="stats-icon bg-warning bg-opacity-10">
+              <i class="bi bi-exclamation-triangle text-warning"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card stats-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h6 class="text-muted mb-1">Detection Accuracy</h6>
+              <h3 class="mb-0">{{ stats.success_rate }}%</h3>
+              <small class="text-success">
+                <i class="bi bi-arrow-up"></i> 2.5% improvement
+              </small>
+            </div>
+            <div class="stats-icon bg-info bg-opacity-10">
+              <i class="bi bi-graph-up text-info"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Disease Trends and Recent Scans -->
+  <div class="row">
+    <!-- Recent Scans -->
+    <div class="col-md-8">
+      <div class="card">
+        <div
+          class="card-header bg-white d-flex justify-content-between align-items-center"
+        >
+          <h5 class="card-title mb-0">Recent Disease Detections</h5>
+          <div class="dropdown">
+            <button
+              class="btn btn-outline-secondary btn-sm dropdown-toggle"
+              type="button"
+              data-bs-toggle="dropdown"
+            >
+              All Crops
+            </button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="#">Barley</a></li>
+              <li><a class="dropdown-item" href="#">Corn</a></li>
+              <li><a class="dropdown-item" href="#">Rice</a></li>
+              <li><a class="dropdown-item" href="#">Wheat</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Crop</th>
+                  <th>Disease</th>
+                  <th>Confidence</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for scan in recent_scans %}
+                <tr>
+                  <td>{{ scan.date }}</td>
+                  <td>
+                    <i class="bi bi-flower1 crop-icon"></i>
+                    {{ scan.plant_type }}
+                  </td>
+                  <td>
+                    {% if scan.status == 'Healthy' %}
+                    <span class="badge bg-success">Healthy</span>
+                    {% else %}
+                    <span class="badge bg-warning">{{ scan.disease }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ scan.confidence }}%</td>
+                  <td>
+                    <a href="#" class="btn btn-sm btn-outline-primary"
+                      >Details</a
+                    >
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disease Distribution -->
+    <div class="col-md-4">
+      <div class="card mb-4">
+        <div class="card-header bg-white">
+          <h5 class="card-title mb-0">Crop Distribution</h5>
+        </div>
+        <div class="card-body">
+          <canvas id="cropDistribution" height="200"></canvas>
+        </div>
+      </div>
+
+      <!-- Common Diseases -->
+      <div class="card">
+        <div class="card-header bg-white">
+          <h5 class="card-title mb-0">Disease Trends</h5>
+        </div>
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <span class="d-block">Net Blotch (Barley)</span>
+              <small class="text-muted">45 cases this month</small>
+            </div>
+            <span class="disease-trend-badge bg-danger bg-opacity-10 trend-up">
+              <i class="bi bi-arrow-up"></i> 12%
+            </span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <span class="d-block">Corn Blight</span>
+              <small class="text-muted">38 cases this month</small>
+            </div>
+            <span
+              class="disease-trend-badge bg-success bg-opacity-10 trend-down"
+            >
+              <i class="bi bi-arrow-down"></i> 8%
+            </span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <span class="d-block">Rice Blast</span>
+              <small class="text-muted">52 cases this month</small>
+            </div>
+            <span class="disease-trend-badge bg-danger bg-opacity-10 trend-up">
+              <i class="bi bi-arrow-up"></i> 15%
+            </span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <span class="d-block">Yellow Rust (Wheat)</span>
+              <small class="text-muted">31 cases this month</small>
+            </div>
+            <span
+              class="disease-trend-badge bg-success bg-opacity-10 trend-down"
+            >
+              <i class="bi bi-arrow-down"></i> 5%
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  // Initialize crop distribution chart
+  const ctx = document.getElementById("cropDistribution").getContext("2d");
+  new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: ["Barley", "Corn", "Rice", "Wheat"],
+      datasets: [
+        {
+          data: [25, 30, 25, 20],
+          backgroundColor: [
+            "#0d6efd", // Barley - Blue
+            "#198754", // Corn - Green
+            "#ffc107", // Rice - Yellow
+            "#dc3545", // Wheat - Red
+          ],
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: {
+            padding: 20,
+          },
+        },
+      },
+    },
+  });
+</script>
+{% endblock %}

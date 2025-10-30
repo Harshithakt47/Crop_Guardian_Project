@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Detection Results - Plant Disease Detection{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-card {
+        background: white;
+        border-radius: 1rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .result-header {
+        background: linear-gradient(135deg, var(--primary-color), #1d4ed8);
+        color: white;
+        padding: 1.5rem;
+    }
+
+    .confidence-progress {
+        height: 8px;
+        border-radius: 4px;
+        background-color: #e2e8f0;
+    }
+
+    .confidence-bar {
+        height: 100%;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+        transition: width 1s ease-in-out;
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        font-weight: 500;
+        font-size: 0.875rem;
+    }
+
+    .status-badge.healthy {
+        background-color: #dcfce7;
+        color: #16a34a;
+    }
+
+    .status-badge.infected {
+        background-color: #fef9c3;
+        color: #ca8a04;
+    }
+
+    .analyzed-image {
+        max-height: 400px;
+        width: 100%;
+        object-fit: contain;
+        border-radius: 0.5rem;
+    }
+
+    .image-container {
+        background: #f8fafc;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        text-align: center;
+    }
+
+    .recommendation-section {
+        background: #f8fafc;
+        border-radius: 0.5rem;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .pesticide-card {
+        background: white;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid var(--primary-color);
+        transition: transform 0.2s;
+    }
+
+    .pesticide-card:hover {
+        transform: translateX(5px);
+    }
+
+    .practice-list {
+        list-style-type: none;
+        padding-left: 0;
+    }
+
+    .practice-item {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        background: white;
+        border-radius: 0.5rem;
+        border-left: 4px solid #22c55e;
+    }
+
+    .prevention-item {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        background: white;
+        border-radius: 0.5rem;
+        border-left: 4px solid #eab308;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        color: #1e293b;
+    }
+
+    .action-button {
+        padding: 0.75rem 1.5rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        transition: all 0.3s;
+    }
+
+    .action-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .info-label {
+        color: #64748b;
+        font-size: 0.875rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .info-value {
+        font-weight: 500;
+        color: #1e293b;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Back Navigation -->
+    <div class="mb-4">
+        <a href="{{ url_for('dashboard') }}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <div class="result-card">
+        <div class="result-header">
+            <h3 class="m-0 text-center">Analysis Results</h3>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-4">
+                <!-- Image Section -->
+                <div class="col-md-6">
+                    <div class="image-container">
+                        <h5 class="mb-3">
+                            <i class="bi bi-image"></i>
+                            Analyzed Image
+                        </h5>
+                        <img src="{{ url_for('static', filename=image_path) }}"
+                             class="analyzed-image"
+                             alt="Analyzed plant">
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div class="col-md-6">
+                    <div class="p-4">
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="m-0">Detection Details</h5>
+                                <span class="status-badge {% if result.disease.lower() == 'healthy' %}healthy{% else %}infected{% endif %}">
+                                    <i class="bi {% if result.disease.lower() == 'healthy' %}bi-check-circle{% else %}bi-exclamation-triangle{% endif %}"></i>
+                                    {{ result.disease }}
+                                </span>
+                            </div>
+
+                            <!-- Plant Type -->
+                            <div class="mb-3">
+                                <div class="info-label">Plant Type</div>
+                                <div class="info-value text-capitalize">
+                                    <i class="bi bi-flower1 me-2"></i>{{ result.plant_type }}
+                                </div>
+                            </div>
+
+                            <!-- Confidence Level -->
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="info-label">Confidence Level</span>
+                                    <span class="info-value">{{ "%.1f"|format(result.confidence * 100) }}%</span>
+                                </div>
+                                <div class="confidence-progress">
+                                    <div class="confidence-bar" style="width: {{ "%.1f"|format(result.confidence * 100) }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if result.disease.lower() != 'healthy' %}
+                        <!-- Recommendations Section -->
+                        <div class="mt-4">
+                            <h5 class="mb-3">Treatment Recommendations</h5>
+                            
+                            <!-- Pesticides -->
+                            <div class="recommendation-section">
+                                <div class="section-title">
+                                    <i class="bi bi-flask"></i>
+                                    <h6 class="mb-0">Recommended Pesticides</h6>
+                                </div>
+                                {% for pesticide in recommendations.pesticides %}
+                                <div class="pesticide-card">
+                                    <h6 class="mb-2">{{ pesticide.name }}</h6>
+                                    <div class="row g-2">
+                                        <div class="col-md-4">
+                                            <div class="info-label">Application Rate</div>
+                                            <div class="info-value">{{ pesticide.application_rate }}</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="info-label">Frequency</div>
+                                            <div class="info-value">{{ pesticide.frequency }}</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="info-label">Notes</div>
+                                            <div class="info-value">{{ pesticide.notes }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Cultural Practices -->
+                            <div class="recommendation-section">
+                                <div class="section-title">
+                                    <i class="bi bi-gear"></i>
+                                    <h6 class="mb-0">Cultural Practices</h6>
+                                </div>
+                                <ul class="practice-list">
+                                    {% for practice in recommendations.cultural_practices %}
+                                    <li class="practice-item">
+                                        <i class="bi bi-check2-circle me-2"></i>
+                                        {{ practice }}
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+
+                            <!-- Prevention Measures -->
+                            <div class="recommendation-section">
+                                <div class="section-title">
+                                    <i class="bi bi-shield-check"></i>
+                                    <h6 class="mb-0">Prevention Measures</h6>
+                                </div>
+                                <ul class="practice-list">
+                                    {% for measure in recommendations.prevention %}
+                                    <li class="prevention-item">
+                                        <i class="bi bi-lightning-charge me-2"></i>
+                                        {{ measure }}
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="text-center mt-4">
+                <a href="{{ url_for('predict') }}" class="action-button btn btn-primary me-2">
+                    <i class="bi bi-arrow-repeat me-2"></i>Analyze Another
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="action-button btn btn-outline-secondary">
+                    <i class="bi bi-house me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add any additional JavaScript here if needed
+    document.addEventListener('DOMContentLoaded', function() {
+        // Animate confidence bar on page load
+        const confidenceBar = document.querySelector('.confidence-bar');
+        if (confidenceBar) {
+            confidenceBar.style.width = '0%';
+            setTimeout(() => {
+                confidenceBar.style.width = confidenceBar.getAttribute('data-width') + '%';
+            }, 100);
+        }
+    });
+</script>
+{% endblock %}
